@@ -17,6 +17,15 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktop } from "../platform/files";
 import { useFeedback } from "./feedback";
 
+// 插37：鼠标 / 手写笔靠近窗口顶部自动滑出标题条。
+// 热区只有顶边 4px——他的设置里 opsBarSide="top"，顶部 0–28px 是操作栏，
+// 标题条（34px、z89）滑出会临时盖住它，所以必须「真贴顶并停留一下」才算，不能一靠近 28px 就弹。
+const HOT_PX = 4; // 进顶边这么多像素算「靠近顶部」
+const DWELL_MS = 180; // 在热区里停够这么久才弹（防掠过误触）
+const BAR_H = 34; // 与 titlebar.css 的 .jtb-bar height 一致
+const LEAVE_PAD = 8; // 离开条区再往下这么多才算真的走了
+const HIDE_MS = 350; // 自动态离开后多久收回
+
 /** 标题文字跟 `document.title`（App.tsx 里按「解题板 vX — 文档名」写好了），
  *  这里只负责被动跟随，不再造第二份拼接逻辑。 */
 function useWindowTitle(): string {
@@ -36,10 +45,107 @@ export function TitleBar() {
   const title = useWindowTitle();
   /** 整条是否滑出。每个窗口各自一份，互不影响。 */
   const [open, setOpen] = useState(false);
+  /** 插37：true = 点箭头钉住的常驻态；false = 靠近顶部自动滑出的临时态（离开就收）。 */
+  const [pinned, setPinned] = useState(false);
   const [maxed, setMaxed] = useState(false);
+  const openRef = useRef(false);
+  const pinnedRef = useRef(false);
+  const dwellRef = useRef<number | null>(null);
+  const hideRef = useRef<number | null>(null);
   const toast = useFeedback((s) => s.toast);
   /** 上一次按下的时刻：用来把「连点两下」认成最大化，而不是拖窗口。 */
   const lastDown = useRef(0);
+
+  /** 统一改状态：ref 与 state 一起更新，window 监听里读 ref 不会拿到旧值。 */
+  const applyOpen = useCallback((next: boolean, nextPinned: boolean) => {
+    openRef.current = next;
+    pinnedRef.current = nextPinned;
+    setOpen(next);
+    setPinned(nextPinned);
+  }, []);
+
+  // 插37：靠近顶边停留 → 自动滑出；离开条区 / 离开窗口 → 自动收回。手动钉住（pinned）不收。
+  // 只做数值比较 + 定时器，不跨阈值不 setState ⇒ 书写/移动指针不产生额外重渲染。
+  useEffect(() => {
+    const clearDwell = () => {
+      if (dwellRef.current !== null) {
+        window.clearTimeout(dwellRef.current);
+        dwellRef.current = null;
+      }
+    };
+    const clearHide = () => {
+      if (hideRef.current !== null) {
+        window.clearTimeout(hideRef.current);
+        hideRef.current = null;
+      }
+    };
+    const scheduleHide = () => {
+      if (hideRef.current !== null) return;
+      hideRef.current = window.setTimeout(() => {
+        hideRef.current = null;
+        if (openRef.current && !pinnedRef.current) applyOpen(false, false);
+      }, HIDE_MS);
+    };
+    const onMove = (event: PointerEvent) => {
+      // 只认鼠标 / 手写笔；手指在屏幕顶部下滑是系统手势，不抢。
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      const y = event.clientY;
+      if (event.buttons !== 0) {
+        // 正按着键（拖窗口、圈选、书写）一律不弹；已排着的弹出也取消。
+        clearDwell();
+        return;
+      }
+      if (openRef.current) {
+        if (pinnedRef.current) return;
+        if (y <= BAR_H + LEAVE_PAD) clearHide();
+        else scheduleHide();
+        return;
+      }
+      if (y <= HOT_PX) {
+        if (dwellRef.current === null) {
+          dwellRef.current = window.setTimeout(() => {
+            dwellRef.current = null;
+            if (!openRef.current) applyOpen(true, false);
+          }, DWELL_MS);
+        }
+      } else {
+        clearDwell();
+      }
+    };
+    const onOut = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+      // 指针离开窗口（relatedTarget 为空）：自动态按离开条区处理；手动态不动。
+      if (event.relatedTarget == null) {
+        clearDwell();
+        if (openRef.current && !pinnedRef.current) scheduleHide();
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      clearDwell();
+      clearHide();
+      applyOpen(false, false);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerout", onOut, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerout", onOut);
+      window.removeEventListener("keydown", onKey);
+      clearDwell();
+      clearHide();
+    };
+  }, [applyOpen]);
+
+  /** 点箭头：收起 → 打开并钉住；自动态 → 钉住常驻；钉住态 → 收起。 */
+  const onArrow = () => {
+    if (!openRef.current) applyOpen(true, true);
+    else if (!pinnedRef.current) {
+      pinnedRef.current = true;
+      setPinned(true);
+    } else applyOpen(false, false);
+  };
 
   useEffect(() => {
     if (!isDesktop()) return;
@@ -110,7 +216,7 @@ export function TitleBar() {
         aria-label={open ? "收起窗口按钮" : "显示窗口按钮"}
         aria-expanded={open}
         onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => setOpen((v) => !v)}
+        onClick={onArrow}
       >
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M6 9l6 6 6-6" />
@@ -121,6 +227,7 @@ export function TitleBar() {
         id="jtb-titlebar"
         className="jtb-bar"
         data-open={open ? "true" : "false"}
+        data-pinned={pinned ? "true" : "false"}
         onPointerDown={onBarDown}
       >
         <span className="jtb-title" title={title}>
