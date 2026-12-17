@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, statSync, readdirSync, copyFileSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 
 const env = { ...process.env };
 // 自动把常见的 rustup / cargo bin 目录加到 PATH 前面（存在才加）；也可用 MINGW_BIN / CARGO_BIN 显式指定。
@@ -18,7 +18,9 @@ const candidates = [
   join(homedir(), ".cargo", "bin"),
 ].filter((dir) => dir && existsSync(dir));
 if (candidates.length) env.PATH = `${candidates.join(";")};${env.PATH ?? ""}`;
-const target = (env.CARGO_TARGET_DIR = process.env.CARGO_TARGET_DIR || "D:\\tmp\\jtb-target");
+const target = (env.CARGO_TARGET_DIR =
+  process.env.CARGO_TARGET_DIR ||
+  (existsSync("D:\\tmp") ? "D:\\tmp\\jtb-target" : join(tmpdir(), "jtb-target")));
 
 console.log("打包环境：CARGO_TARGET_DIR=" + target);
 const build = spawnSync(
