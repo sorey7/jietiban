@@ -1,0 +1,35 @@
+/* 「插入空白页」那一个按钮和它的小面板。面板里其他东西都用 dialog.css / note.css 里现成的类，
+   这里只管三件事：缩略图面板底下那颗按钮的位置、面板宽一点、数量框和「第 __ 页之前」的排版。 */
+
+.thumb-foot .thumb-insert {
+  margin-left: 10px;
+  padding: 3px 10px;
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.insert-card {
+  width: min(568px, 92vw);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+
+.insert-card .note-sec {
+  margin-top: 14px;
+}
+
+.insert-card .choice-row {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insert-count {
+  width: 74px;
+  text-align: center;
+}
+
+.insert-page-no {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}

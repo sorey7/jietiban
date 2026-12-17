@@ -1,0 +1,128 @@
+/* 新建空白笔记的对话框：模板九宫格、密度、颜色、纸张大小。
+   全部收在 .note-card 底下，免得影响别的对话框。 */
+.note-card {
+  width: min(560px, 92vw);
+  max-height: 88vh;
+  overflow: auto;
+  gap: 10px;
+}
+
+.note-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note-sec-title {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.note-templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note-template {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.note-template.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.note-template-name {
+  padding: 7px 4px 7px 10px;
+  color: var(--text);
+  font-size: 13px;
+  background: none;
+  border: 0;
+}
+
+.note-pin {
+  padding: 7px 8px 7px 2px;
+  font-size: 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+.note-pin.is-on {
+  color: #f0b429;
+}
+
+.note-card .choice-row {
+  justify-content: flex-start;
+}
+
+.note-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.note-color {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.note-color.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.note-paper {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+}
+
+.note-color-pick {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.note-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note-orient {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.note-mm {
+  width: 68px;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.note-mm-x {
+  color: var(--muted);
+}
+
+.note-money {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}

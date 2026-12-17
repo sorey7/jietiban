@@ -1,0 +1,267 @@
+/* 操作栏（S39b）：非书写操作搬到屏幕边上的一条浮层（上 / 左 / 右，设置里选）。
+   它是浮层，不进文档流 —— 出现 / 收起都不改页面尺寸、不改缩放。
+   尺寸刻意贴着画布自带的留白：顶条 28px = `.canvas-scroll` 的 padding-top；
+   左右竖条 36px = 适应宽度时页面两侧各留的 36px。所以 fit 模式下它压不到纸。
+
+   pointer-events: none 是关键：整条栏只吃按钮上的点击，空白段落一律放行，
+   不然横在顶上一条 28px 就会让最上面那一行字点不到。 */
+.ops-bar {
+  position: absolute;
+  z-index: 33;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.26);
+  pointer-events: none;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.ops-bar > * {
+  pointer-events: auto;
+}
+
+.ops-bar.side-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28px;
+  padding: 0 8px;
+  justify-content: flex-end;
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+}
+
+.ops-bar.side-left,
+.ops-bar.side-right {
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 8px 0;
+  gap: 2px;
+}
+
+.ops-bar.side-left {
+  left: 0;
+  border-left: 0;
+  border-radius: 0 10px 10px 0;
+}
+
+.ops-bar.side-right {
+  right: 0;
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+}
+
+/* 书写中：整条淡出、彻底不吃事件（连子元素一起关，不然 invisble 的按钮还能点）。 */
+.ops-bar.is-hidden {
+  opacity: 0;
+}
+
+.ops-bar.is-hidden > * {
+  pointer-events: none;
+}
+
+.ops-bar.side-top.is-hidden {
+  transform: translateY(-8px);
+}
+
+.ops-bar.side-left.is-hidden {
+  transform: translateX(-8px);
+}
+
+.ops-bar.side-right.is-hidden {
+  transform: translateX(8px);
+}
+
+/* 菜单开着时要压在目录 / 书签 / 搜索面板（z-index 60）之上。
+   栏自己是个层叠上下文（z-index 33），子元素再高也出不来，所以整条抬到 70。 */
+.ops-bar.has-float {
+  z-index: 70;
+}
+
+/* 栏内的分隔线：横条里是竖线，竖条里是横线 */
+.ops-sep {
+  flex: none;
+  width: 2px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.side-left .ops-sep,
+.side-right .ops-sep {
+  width: 18px;
+  height: 2px;
+}
+
+/* 栏里的按钮比底部铅笔栏小一号：条高只有 28，32 的按钮会顶出去 */
+.ops-bar .btn-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.ops-bar .zoom-cluster {
+  margin-left: 0;
+  padding: 0;
+  gap: 1px;
+  border: 0;
+  background: transparent;
+}
+
+.ops-bar .zoom-value {
+  min-width: 42px;
+  height: 24px;
+  padding: 0 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ops-bar .zoom-value:hover {
+  color: var(--text);
+}
+
+.ops-bar .tray-page {
+  min-width: 40px;
+  height: 24px;
+  font-size: 11px;
+}
+
+.ops-bar .tray-page-input {
+  width: 44px;
+  font-size: 11px;
+}
+
+.ops-bar .tray-pager {
+  gap: 0;
+}
+
+.ops-bar .tray-page-step {
+  width: 16px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.ops-bar .tray-pager .tray-sep {
+  width: 1px;
+  height: 14px;
+}
+
+.ops-bar .tray-saved {
+  font-size: 10px;
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ops-bar .tray-more {
+  height: 24px;
+  min-width: 26px;
+  padding: 0 6px;
+  font-size: 15px;
+}
+
+/* 收藏夹按钮（插32）：操作栏上的独立图标钮，样式同 ⋯ 但**不带 tray-more 类**——
+   回归/旧尺子都用 `.tray-more` 找「全部功能」那个 ⋯，不能被它抢第一。 */
+.ops-bar .ops-favorites {
+  flex: none;
+  height: 24px;
+  min-width: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.ops-bar .ops-favorites:hover,
+.ops-bar .ops-favorites:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 左右竖条：整组竖排，标签放不下就把字省掉（悬停提示里还有） */
+.side-left .zoom-cluster,
+.side-right .zoom-cluster {
+  flex-direction: column;
+}
+
+.side-left .tray-pager,
+.side-right .tray-pager {
+  flex-direction: column;
+}
+
+.side-left .tray-saved .saved-text,
+.side-right .tray-saved .saved-text {
+  display: none;
+}
+
+.side-left .tray-saved,
+.side-right .tray-saved {
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+}
+
+/* 「⋯」菜单跟着操作栏走：三个方向各一套锚点。
+   原来那套是锚在底部铅笔栏上的（.penpanel.css 里 .tray-menu 的 bottom: calc(var(--tray-h) + 8px)），
+   这里全部改写成「贴着操作栏内侧长」。 */
+.ops-bar.side-top .tray-menu {
+  top: calc(100% + 6px);
+  right: 6px;
+  bottom: auto;
+}
+
+.ops-bar.side-left .tray-menu {
+  left: calc(100% + 6px);
+  right: auto;
+  top: 0;
+  bottom: auto;
+}
+
+.ops-bar.side-right .tray-menu {
+  right: calc(100% + 6px);
+  left: auto;
+  top: 0;
+  bottom: auto;
+}
+
+.ops-bar .tray-menu {
+  max-height: calc(100vh - 80px);
+}
+
+/* 「插入」子菜单（.tray-sub）是菜单的兄弟：贴着菜单内侧再往外一层 */
+.ops-bar.side-top .tray-sub {
+  top: calc(100% + 6px);
+  right: calc(6px + 208px + 6px);
+  bottom: auto;
+}
+
+.ops-bar.side-left .tray-sub {
+  left: calc(100% + 6px + 208px + 6px);
+  right: auto;
+  top: 0;
+  bottom: auto;
+  max-width: calc(100vw - 260px);
+}
+
+.ops-bar.side-right .tray-sub {
+  right: calc(100% + 6px + 208px + 6px);
+  left: auto;
+  top: 0;
+  bottom: auto;
+  max-width: calc(100vw - 260px);
+}
+
+.ops-bar.side-left .tray-sub,
+.ops-bar.side-right .tray-sub {
+  max-height: calc(100vh - 24px);
+}

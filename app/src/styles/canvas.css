@@ -1,0 +1,256 @@
+/* 画布：滚动区、页面、三层画布、笔尖光标、缩略图栏 */
+.canvas-scroll {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg-deep);
+  padding: 28px 0;
+}
+
+.canvas-pages {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 双指缩放时这一层挂 transform（见 ui/useTouchGesture.ts）：
+     原点必须在左上角，手势那边是按「内容左上角 + 平移 + 缩放」算的，
+     默认的 50% 50% 会让算出来的位移差半个内容高度。平时没有 transform，写在这儿也不影响。 */
+  transform-origin: 0 0;
+}
+
+.page-row {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.page-shell {
+  position: relative;
+  flex: none;
+  background: #fff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  border-radius: 2px;
+  /* 触屏/手写笔在页面上的一切拖动都归自己处理，别让浏览器当成滚动手势。
+     这一条必须挂在 .page-shell 上：touch-action 是沿祖先链取交集的，
+     挂在 .layer-events 只覆盖落笔那一层；对象选中框（.obj-frame）、
+     控制点（.obj-handle）、页码都在它外面，笔一拖就被浏览器判成平移、
+     整页跟着上下跑（2026-11-15 用户在 Surface 上实测到）。 */
+  touch-action: none;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.layer-ink,
+.layer-live,
+.layer-events {
+  touch-action: none;
+}
+
+/* 正在写的这一笔：只显示，不接事件（事件全在 .layer-events 上）。 */
+.layer-live {
+  pointer-events: none;
+}
+
+.layer-events {
+  cursor: crosshair;
+}
+
+/* 右键按住拖动正在平移（插4）：整片区域连同里面的笔/纸/批注全都换成抓手指针，
+   松手就把这个类撤掉。子元素各自有 cursor（纸面是 crosshair），所以要 !important 压过去。 */
+.canvas-scroll.is-panning,
+.canvas-scroll.is-panning * {
+  cursor: grabbing !important;
+}
+
+.layer-placeholder {
+  background: #fff;
+}
+
+.page-number {
+  position: absolute;
+  bottom: -20px;
+  right: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 直尺（S27）：一条半透明长条，最下面那条亮线就是笔会吸上去的尺边。
+   三层都按「尺边中点为原点、尺长方向为 x 轴」摆，转角度只转最外面那层。 */
+.ruler {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  z-index: 7;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ruler-strip {
+  position: absolute;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-bottom: none;
+  background: rgba(38, 58, 86, 0.26);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* 刻度：每 10px 一短齿，每 50px 一长齿。整条尺子只有一个渐变，不排 DOM。 */
+.ruler-strip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 32%;
+  background-image: repeating-linear-gradient(to right, rgba(15, 25, 40, 0.5) 0 1px, transparent 1px 10px);
+}
+
+.ruler-strip::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58%;
+  background-image: repeating-linear-gradient(to right, rgba(15, 25, 40, 0.58) 0 1px, transparent 1px 50px);
+}
+
+.ruler-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+/* 抓手：尺身靠里的那一截。贴边 16 点故意不接事件，笔才画得下去。 */
+.ruler-grab {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ruler-grab:active {
+  cursor: grabbing;
+}
+
+.ruler-grip {
+  display: block;
+  width: 34px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.ruler-knob {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 35, 55, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.ruler-knob:active {
+  cursor: grabbing;
+}
+
+.pen-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin-left: -50%;
+  margin-top: -50%;
+  border: 1px solid rgba(79, 124, 255, 0.9);
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-999px, -999px);
+}
+
+.rail {
+  width: 148px;
+  flex: none;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+}
+
+.rail-head {
+  padding: 10px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+}
+
+.rail-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.thumb {
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.thumb-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.414;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.thumb-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb-skeleton {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(120deg, #e8ebf2, #f6f8fc);
+}
+
+.thumb.is-current .thumb-frame {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.thumb-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.thumb-index {
+  font-size: 11px;
+  color: var(--muted);
+}
+

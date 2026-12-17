@@ -1,0 +1,290 @@
+/* 书签 / 目录 / 搜索面板，和搜索命中的高亮方块 */
+
+.nav-cluster {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+}
+
+.nav-cluster .btn-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.nav-panel {
+  position: fixed;
+  top: 58px;
+  right: 12px;
+  bottom: 44px;
+  width: 328px;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
+  z-index: 60;
+  overflow: hidden;
+}
+
+.nav-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.nav-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.nav-tab {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.nav-tab.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.nav-close {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.nav-close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text);
+}
+
+.nav-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.nav-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.nav-add:hover {
+  background: var(--accent-soft);
+}
+
+.nav-note,
+.nav-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 9px;
+}
+
+.nav-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-row.is-here {
+  background: var(--accent-soft);
+}
+
+.nav-jump {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.nav-page {
+  flex: none;
+  min-width: 30px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.nav-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nav-del {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.nav-del:hover {
+  background: rgba(239, 90, 90, 0.16);
+  color: var(--danger);
+}
+
+.nav-rename {
+  flex: 1;
+  margin: 3px 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.nav-search {
+  display: flex;
+  gap: 6px;
+}
+
+/* 逐页扫的时候那根进度条，和旁边的「停止」按钮。 */
+.nav-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-bar {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.nav-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s linear;
+}
+
+.nav-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.nav-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.nav-go {
+  flex: none;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+}
+
+.nav-steps {
+  display: flex;
+  gap: 6px;
+}
+
+.nav-step {
+  flex: 1;
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.nav-step:hover {
+  border-color: var(--accent);
+}
+
+/* 搜索命中的高亮方块，盖在笔迹层上面，点不到 */
+.layer-marks {
+  pointer-events: none;
+}
+
+.mark {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(242, 176, 74, 0.32);
+  box-shadow: inset 0 -2px 0 rgba(242, 176, 74, 0.85);
+}
+
+.mark.is-active {
+  background: rgba(79, 124, 255, 0.4);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* 页面反色：纸变黑，字和笔迹由渲染那边换算颜色 */
+.page-shell.is-inverted {
+  background: #000;
+}

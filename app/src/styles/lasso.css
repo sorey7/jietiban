@@ -1,0 +1,105 @@
+/* 套索（S37）：圈选的轨迹、选中框、四个缩放角、框上那两个按钮。
+   这一层盖在事件层（.layer-events）之上，但只在套索工具下才接事件 ——
+   别的工具下它是 `pointer-events: none`，连一笔都挡不着（写字手感不受影响）。 */
+.lasso-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.lasso-layer.is-active {
+  pointer-events: auto;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* 圈的那条虚线轨迹：整页大小的一张 SVG，只有描边和淡填充。 */
+.lasso-path {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+/* 选中框：虚线蓝框，比批注的框细一点、更淡一点，不盖住字。 */
+.lasso-frame {
+  position: absolute;
+  border: 1px dashed rgba(79, 124, 255, 0.95);
+  background: rgba(79, 124, 255, 0.05);
+  pointer-events: none;
+}
+
+/* 角上的圆点：按住拖 = 整体缩放（锚点是对角）。触摸目标做小一点，别挡住纸上的字。 */
+.lasso-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+}
+
+/* 「5 笔」这个小牌子：贴在框的右上角外面，不压纸。 */
+.lasso-count {
+  position: absolute;
+  right: -2px;
+  top: -18px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: calc(10px * var(--ui-scale));
+  line-height: 15px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* 框上那一排动作：删掉这一片 / 取消。贴着框的左上角放。
+   插25：低缩放（25%）时纸只有 198px 宽，三个按钮原来会被挤成三行、整块盖住选中框，
+   框里按下去点到的全是按钮 ⇒ 选中的这一片**拖不动**。三个按钮一律一行、不换行也不缩字，
+   装不下就往右探出去（画布是暗底，探出去比压住选区强）。 */
+.lasso-actions {
+  position: absolute;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.lasso-actions .chip {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.lasso-actions .chip.is-danger {
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.45);
+}
+
+/* 跨页拖动时跟在指针边上的小牌子（S37b）：告诉人这一片会落到第几页。
+   固定定位，页码用屏幕页码 —— 他数的是「第几张」，不是原件页号。 */
+.lasso-cross {
+  position: fixed;
+  z-index: 40;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(79, 124, 255, 0.95);
+  color: #fff;
+  font-size: calc(11px * var(--ui-scale));
+  line-height: 17px;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+

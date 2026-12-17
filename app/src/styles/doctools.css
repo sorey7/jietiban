@@ -1,0 +1,459 @@
+/* 第 14 轮新加的三块浮层：文档工具、收藏夹、批量粘贴，还有右键小菜单。 */
+
+/* 右键点在批注上冒出来的小菜单 */
+.obj-menu-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 64;
+}
+
+/* 插34：⋯ 菜单 / 笔参数面板的「点外面就关」透明遮罩（吞掉这一下，不落误笔）。
+   69：压在页面 / 目录面板（60）之上，又压在操作栏 70、铅笔盒 70、标题栏 90、模态 200 之下。 */
+.pop-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+  background: transparent;
+}
+
+.obj-menu {
+  position: fixed;
+  z-index: 65;
+  min-width: 208px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+}
+
+.obj-menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.obj-menu-item:hover {
+  background: var(--panel-2);
+}
+
+/* 文档工具 / 收藏夹 / 批量粘贴共用的布局 */
+.tool-modal {
+  width: min(760px, 92vw);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.tool-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-tab {
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.tool-tab.is-on {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tool-body {
+  padding: 16px 18px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tool-hint {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: calc(12.5px * var(--ui-scale));
+}
+
+.tool-docs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.tool-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.tool-doc:hover {
+  background: var(--panel);
+}
+
+.tool-doc-order {
+  margin-left: auto;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tool-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.tool-input.is-bad {
+  border-color: var(--danger);
+}
+
+.tool-bar {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.tool-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+
+.tool-msg {
+  line-height: 1.6;
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.tool-msg.is-bad {
+  color: var(--danger);
+}
+
+.tool-msg.is-ok {
+  color: var(--ok);
+}
+
+.tool-list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  line-height: 1.7;
+  font-size: calc(12.5px * var(--ui-scale));
+}
+
+/* 收藏夹：左边分组、右边条目 */
+.fav-split {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  gap: 12px;
+  min-height: 300px;
+}
+
+.fav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  overflow: auto;
+  max-height: 340px;
+}
+
+.fav-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  font-size: calc(12.5px * var(--ui-scale));
+}
+
+.fav-group.is-on {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.fav-count {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fav-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  overflow: auto;
+  max-height: 340px;
+}
+
+.fav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.fav-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.fav-kind {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.fav-empty {
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: calc(12.5px * var(--ui-scale));
+}
+
+/* ===== 插32：收藏夹预览网格 + 连续放置勾选 + 悬在笔尖的幽灵 ===== */
+.fav-modal .tool-body {
+  gap: 10px;
+}
+
+.fav-keep-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(12.5px * var(--ui-scale));
+  line-height: 1.55;
+  cursor: pointer;
+}
+
+.fav-keep-row input {
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.fav-items {
+  max-height: 388px;
+}
+
+.fav-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.fav-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.fav-card:hover {
+  border-color: var(--accent);
+}
+
+.fav-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.fav-thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 78px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.fav-thumb-canvas,
+.fav-thumb-img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
+}
+
+.fav-thumb-img {
+  object-fit: contain;
+}
+
+.fav-thumb-missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 48px;
+  border-radius: 4px;
+  background: #e5e7eb;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.fav-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fav-card-meta .fav-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.fav-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fav-card-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.fav-move {
+  max-width: 64px;
+  padding: 2px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(10.5px * var(--ui-scale));
+}
+
+.btn-mini {
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: calc(10.5px * var(--ui-scale));
+}
+
+.ops-favorites {
+  gap: 0;
+}
+
+/* 悬在笔尖的幽灵：只显示、不接事件，不进文档 / 撤销栈 / dirty */
+.fav-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 8;
+  pointer-events: none;
+  outline: 1.5px dashed rgba(79, 124, 255, 0.95);
+  background: transparent;
+  will-change: transform;
+}
+
+.fav-ghost,
+.fav-ghost * {
+  pointer-events: none;
+}
+
+.fav-ghost-canvas,
+.fav-ghost-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fav-ghost-img {
+  object-fit: fill;
+}
+
+.fav-ghost-dot {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.fav-ghost-tag {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(17, 24, 39, 0.86);
+  color: #fff;
+  font-size: calc(10.5px * var(--ui-scale));
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+}

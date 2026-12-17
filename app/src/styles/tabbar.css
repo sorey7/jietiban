@@ -1,0 +1,146 @@
+/* 顶部标签栏：固定 28px 高，只在一份以上文档时出现（组件里判断）。
+   它只是把纸往下推一条，不参与缩放，也不改任何页面坐标。 */
+
+.tabbar {
+  flex: none;
+  height: 28px;
+  min-height: 28px;
+  max-height: 28px;
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  /* 左边留 32px 给左上角那个标题栏箭头（插22）：不然第一个标签正好压在它下面。 */
+  padding: 0 6px 0 32px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.tabbar-flow {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.tabbar-flow::-webkit-scrollbar {
+  height: 0;
+}
+
+.tab-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  max-width: 230px;
+  height: 22px;
+  margin-top: 3px;
+  padding: 0 3px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--muted);
+  user-select: none;
+  cursor: default;
+}
+
+.tab-item:hover {
+  border-color: #36415c;
+  color: var(--text);
+}
+
+.tab-item.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.tab-item.is-drag {
+  opacity: 0.45;
+}
+
+.tab-item.is-drop {
+  border-color: var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.tab-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  max-width: 140px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: calc(12px * var(--ui-scale));
+  color: inherit;
+  text-align: left;
+}
+
+.tab-item.is-active .tab-name {
+  font-weight: 600;
+}
+
+.tab-pages {
+  flex: none;
+  font-size: calc(10.5px * var(--ui-scale));
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.tab-pages i {
+  font-style: normal;
+  opacity: 0.5;
+  margin: 0 1px;
+}
+
+.tab-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(79, 124, 255, 0.25);
+}
+
+.tab-close {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.tab-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.tab-add {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.tab-add:hover {
+  border-color: var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+}

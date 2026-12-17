@@ -1,0 +1,42 @@
+{
+  "name": "jietiban",
+  "private": true,
+  "version": "1.0.26",
+  "description": "解题板 - 本机 PDF 手写批注",
+  "type": "module",
+  "main": "preview/main.cjs",
+  "scripts": {
+    "build": "node scripts/build-web.mjs && node --check preview/main.cjs",
+    "build:web": "node scripts/build-web.mjs",
+    "sync-version": "node scripts/sync-version.mjs",
+    "typecheck": "node node_modules/typescript/bin/tsc -p tsconfig.json --noEmit",
+    "preview-check": "node --check preview/main.cjs",
+    "warm": "node preview/main.cjs",
+    "tauri": "node node_modules/@tauri-apps/cli/tauri.js",
+    "pack": "node scripts/sync-version.mjs && node scripts/pack-tauri.mjs",
+    "sign": "node scripts/sign-windows.mjs",
+    "tauri:dev": "node node_modules/@tauri-apps/cli/tauri.js dev",
+    "tauri:build": "node node_modules/@tauri-apps/cli/tauri.js build"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tauri-apps/api": "^2.1.1",
+    "@tauri-apps/plugin-dialog": "^2.0.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.8.69",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@tauri-apps/cli": "^2.1.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^33.2.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^5.4.11"
+  }
+}

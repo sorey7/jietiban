@@ -1,0 +1,202 @@
+/* 加名字、打印两个对话框，和它们用的小按钮 */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(6, 9, 18, 0.62);
+  z-index: 200;
+}
+
+/* 卡片一律不许顶出窗口：窗口再矮，最多占「视口高 − 24」，多的内容在卡片里滚。 */
+.modal-card {
+  width: min(430px, 88vw);
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.modal-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.modal-facts dt {
+  color: var(--muted);
+}
+
+.modal-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.modal-hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.modal-hint.is-warn {
+  color: var(--warn);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn.is-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+
+.btn-ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 导出对话框里那个「清单格式」下拉：和按钮一样高，缩在按钮排里。 */
+.modal-select {
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.modal-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* —— 历史版本（2026-12-09）——
+   一版一行：时间 · 大小 · 页数 · 「恢复」。窗口再矮也只是这一块在卡片里滚。 */
+.ver-modal {
+  width: min(520px, 90vw);
+}
+
+.ver-note,
+.ver-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-scale));
+  line-height: 1.6;
+}
+
+.ver-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.ver-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.ver-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  min-width: 96px;
+}
+
+.ver-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: calc(10px * var(--ui-scale));
+}
+
+.ver-size,
+.ver-pages {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-width: 58px;
+}
+
+.ver-btn {
+  margin-left: auto;
+}
+
+.ver-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.ver-confirm-text {
+  font-size: calc(12px * var(--ui-scale));
+  line-height: 1.6;
+}

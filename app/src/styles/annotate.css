@@ -1,0 +1,495 @@
+/* 批注：左侧竖排工具条、页上的选中框与手柄、输入框、页面文字层 */
+.ann-rail {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.ann-rail > * {
+  pointer-events: auto;
+}
+
+.insert-cluster {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.insert-cluster .btn-tool {
+  width: 62px;
+  padding: 7px 2px;
+  gap: 3px;
+}
+
+.insert-cluster .btn-tool span {
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.insert-cluster .btn-tool.is-active {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.insert-pop {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 0;
+  min-width: 208px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+  z-index: 32;
+}
+
+.insert-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.insert-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-scale));
+  line-height: 1.55;
+}
+
+.chip {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.chip.is-danger {
+  border-color: rgba(239, 90, 90, 0.55);
+  color: var(--danger);
+}
+
+/* 选中一个批注以后的小工具条 */
+.obj-tools {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  width: 232px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
+}
+
+/* 选中一笔时的属性条（S29）：位置与批注属性条同一处（.app-body > .obj-tools 已定位），
+   两者互斥，不会同时出现。 */
+.ink-tools {
+  gap: 7px;
+}
+
+/* 属性条右上角的「收起」（插24）：只关面板、不删对象。
+   单独占一行，压不到下面任何一行 chip；可点区域 28×28，笔和手指都点得中。 */
+.obj-tools-head {
+  display: flex;
+  justify-content: flex-end;
+  margin: -6px -6px -4px;
+}
+
+.obj-tools-label {
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.obj-tools-close {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.obj-tools-close:hover {
+  background: var(--panel-2, rgba(255, 255, 255, 0.08));
+  color: var(--text, #e9edf7);
+}
+
+/* 页面上的批注对象层 */
+.obj-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.obj-layer.is-interactive {
+  pointer-events: auto;
+}
+
+.obj-frame {
+  position: absolute;
+  border: 1px dashed rgba(79, 124, 255, 0.9);
+  background: rgba(79, 124, 255, 0.04);
+  cursor: move;
+  pointer-events: auto;
+}
+
+.obj-frame .obj-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: #ffffff;
+  border: 1.5px solid var(--accent);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+.obj-frame .obj-handle.is-round {
+  border-radius: 50%;
+  cursor: crosshair;
+}
+
+.obj-draft {
+  position: absolute;
+  border: 1px dashed rgba(79, 124, 255, 0.95);
+  background: rgba(79, 124, 255, 0.08);
+}
+
+.obj-editor {
+  position: absolute;
+  margin: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  resize: none;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  line-height: 1.35;
+  user-select: text;
+  pointer-events: auto;
+  z-index: 8;
+}
+
+/* PDF 文字层：字是透明的，只为了让鼠标能框选 */
+.layer-text {
+  user-select: text;
+  cursor: text;
+  overflow: hidden;
+}
+
+.layer-text span {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.layer-text::selection,
+.layer-text span::selection {
+  background: rgba(79, 124, 255, 0.35);
+}
+
+.layer-events.is-marking {
+  pointer-events: none;
+}
+
+/* 首页最近文档卡片 */
+.recent-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.recent-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  cursor: pointer;
+}
+
+.recent-card:hover {
+  border-color: var(--accent);
+}
+/* 整张卡片都能点开：缩略图 + 名字 + 页数时间 都在这个按钮里。 */
+.recent-open {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+}
+.recent-open:hover .recent-name {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.recent-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.recent-thumb {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--panel-2);
+  display: grid;
+  place-items: center;
+}
+.recent-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.recent-thumb-empty {
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.recent-name {
+  font-size: calc(13px * var(--ui-scale));
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-meta {
+  color: var(--muted);
+  font-size: calc(11px * var(--ui-scale));
+  display: flex;
+  gap: 8px;
+}
+
+.recent-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.recent-actions button {
+  flex: 1;
+  padding: 3px 0;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.recent-sort {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+/* 卡片上的标签：小圆角块，跟「按时间/按名称」那套 chip 同一个观感，不新增配色。 */
+.recent-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.recent-tag {
+  max-width: 100%;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: calc(10px * var(--ui-scale));
+  line-height: 1.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 「再看 50 份」：一档一档往下翻，不一次把整库铺开（缩略图是逐张读盘的）。 */
+.recent-more-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.recent-more {
+  font-size: calc(12px * var(--ui-scale));
+}
+
+/* 标签筛选条：多选 = 并集；「全部」清空。跟排序那行同一套 chip 观感，不新增配色。 */
+.recent-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.recent-filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 标签后面那个数字是「库里有几份带它」，方便判断要不要一起选。 */
+.recent-filter-n {
+  color: var(--muted);
+  font-size: calc(10px * var(--ui-scale));
+  line-height: 1;
+}
+
+.recent-filter-tag.is-active .recent-filter-n {
+  color: var(--text);
+}
+
+.recent-filter-more {
+  color: var(--muted);
+}
+
+/* 筛出 0 条时不留空白页：说明 + 一键看全部。 */
+.recent-empty-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.recent-filter-reset {
+  font-size: calc(12px * var(--ui-scale));
+}
+
+/* 打标签弹窗 */
+.tag-draft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 28px;
+}
+
+.tag-draft-empty {
+  color: var(--muted);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.tag-draft-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  font-size: calc(12px * var(--ui-scale));
+}
+
+.tag-draft-item button {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: calc(13px * var(--ui-scale));
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tag-draft-item button:hover {
+  color: var(--danger);
+}
+
+/* 校验提示：常驻这个节点（空的时候不占高度也读得出「没有错」），别用 toast 一闪而过。 */
+.tag-error {
+  min-height: 16px;
+  margin: 4px 0 6px;
+  color: var(--danger);
+  font-size: calc(11px * var(--ui-scale));
+}
+
+.tag-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+
+.tag-suggest-item {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: calc(11px * var(--ui-scale));
+  cursor: pointer;
+}
+
+.tag-suggest-item:hover {
+  border-color: var(--accent);
+}
+
+/* 选中一笔时纸面上的提示（插13-班1）：虚线框 + 四个角点。
+   压在墨迹层之上（z 7：批注层 6、套索 8），**不接事件**，所以写字、点选、滚动全不受影响；
+   只画不存，不进 笔迹.json、不进撤销栈、不进导出。 */
+.ink-sel-frame {
+  position: absolute;
+  z-index: 7;
+  border: 1.5px dashed var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+}
+
+.ink-sel-dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}

@@ -1,0 +1,256 @@
+/* 设置里的开关、选项、滑杆、路径、排序、快捷键 */
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.setting-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-label {
+  font-weight: 500;
+  margin-bottom: 3px;
+}
+
+.setting-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.setting-control {
+  /* 插27：第 51/52 项选项多（一排 max-content 420–460px），原来 flex:none 会把左侧说明列挤成一字一行。
+     控件列封顶 55%，.choice-row 自带的 flex-wrap 就能真正折行；min-width:0 允许窄窗口里继续收缩。 */
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 55%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.toggle {
+  width: 42px;
+  height: 24px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 2px;
+  display: flex;
+  align-items: center;
+}
+
+.toggle-knob {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.14s ease, background 0.14s;
+}
+
+.toggle.is-on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.toggle.is-on .toggle-knob {
+  transform: translateX(18px);
+  background: var(--accent);
+}
+
+.choice-row,
+.angle-row {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.choice {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.choice.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.choice.is-danger {
+  border-color: rgba(239, 90, 90, 0.6);
+  color: var(--danger);
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* 插27：控件列封顶后，窄窗口里滑杆让出空间给说明列（默认宽度 150px 不变）。 */
+.slider-row input[type="range"] {
+  width: 150px;
+  flex: 0 1 150px;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.slider-value {
+  min-width: 52px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.path-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 320px;
+  min-width: 0;
+}
+
+.path-text {
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-list,
+.shortcut-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 240px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.order-item,
+.shortcut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  background: var(--panel-2);
+  min-width: 0;
+}
+
+.key-chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.key-chip.is-listening {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* S16：单项「恢复默认」与整段恢复。只在改过之后才露出来，默认状态保持界面干净。 */
+.shortcut-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.key-reset {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.key-reset:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.key-reset-all {
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.key-reset-all:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.readonly {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.drawer-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 设置最下面的「关于」：钉在面板底部（不随列表滚动），一行放下版本号与构建日期。 */
+.drawer-about {
+  flex: none;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 12px;
+  color: var(--text);
+}
+
+.drawer-about-tag {
+  color: var(--muted);
+}
+
+.drawer-about strong {
+  font-weight: 600;
+}
+
+.drawer-about-line {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-about-note {
+  color: var(--muted);
+  font-size: 11px;
+}
