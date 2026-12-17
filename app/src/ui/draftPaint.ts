@@ -6,6 +6,10 @@ import type { Point, Rect, ShapeKind, ShapeObj } from "../objects/types";
 
 /** 多边形首点靠近光标时的强调色（和选中框、橡皮筋的蓝一致）。 */
 const ACCENT = "#4f7cff";
+/** 「正好是正方形 / 圆」提示的琥珀橙（与蓝虚线中线一眼分开）。 */
+const SQUARE_HINT = "#EF9F27";
+/** 迟滞：已经亮起提示后，只有差得更开才熄灭，临界线上不会一帧亮一帧灭。 */
+let squareLit = false;
 
 export interface DraftLook {
   color: string;
@@ -51,10 +55,13 @@ export function previewOf(shape: ShapeKind, draft: Rect | null, draftPath: Point
  * 白底 2px + 强调色 1px 虚线，深色填充上也看得见。**只画在预览层**，
  * 松手就没了 —— 不进 ShapeObj、不进笔迹、不进撤销栈、不进导出。
  */
-function paintCenterGuides(ctx: CanvasRenderingContext2D, draft: Rect): void {
+function paintCenterGuides(ctx: CanvasRenderingContext2D, draft: Rect, scale: number, shape: ShapeKind): void {
   const w = Math.abs(draft.w);
   const h = Math.abs(draft.h);
-  if (w < 0.5 || h < 0.5) return; // 只点了一下、还没拉开，不闪一条中线
+  if (w < 0.5 || h < 0.5) {
+    squareLit = false;
+    return; // 只点了一下、还没拉开，不闪一条中线
+  }
   const x0 = Math.min(draft.x, draft.x + draft.w);
   const x1 = Math.max(draft.x, draft.x + draft.w);
   const y0 = Math.min(draft.y, draft.y + draft.h);
@@ -77,6 +84,43 @@ function paintCenterGuides(ctx: CanvasRenderingContext2D, draft: Rect): void {
     ctx.stroke();
   }
   ctx.setLineDash([]);
+
+  // 「正好是正方形 / 圆」：外框左上→右下 45° 橙色实线 + 椭圆另带淡橙虚线外接方框。
+  // **只提示、不吸附**：不改 draft 的 w/h，松手对象仍是自己拖出来的尺寸。
+  if (scale > 0 && w >= 6 && h >= 6) {
+    const diff = Math.abs(w - h);
+    const long = Math.max(w, h);
+    const tolIn = Math.max(2 / scale, 0.015 * long);
+    const tolOut = Math.max(3 / scale, 0.025 * long);
+    squareLit = squareLit ? diff <= tolOut : diff <= tolIn;
+    if (squareLit) {
+      ctx.lineCap = "round";
+      // 同一组线画两遍：先白衬底后琥珀橙，深色填充上也看得见。
+      for (const pass of [0, 1]) {
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = pass === 0 ? "#ffffff" : SQUARE_HINT;
+        ctx.lineWidth = (pass === 0 ? 4 : 1.8) / scale;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      if (shape === "ellipse") {
+        // 圆没有角可落，补一个很淡的虚线外接方框。
+        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = SQUARE_HINT;
+        ctx.lineWidth = 1 / scale;
+        ctx.setLineDash([4 / scale, 4 / scale]);
+        ctx.strokeRect(x0, y0, w, h);
+        ctx.setLineDash([]);
+      }
+      ctx.lineCap = "butt";
+    }
+  } else {
+    squareLit = false;
+  }
+
   ctx.beginPath();
   ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
   ctx.globalAlpha = 1;
@@ -131,8 +175,9 @@ export function paintDraft({ canvas, scale, tool, shape, draft, draftPath, look 
   const pv = previewOf(shape, draft, draftPath, look);
   if (pv) drawShapeOnCanvas(ctx, pv, pv.stroke, pv.fill ?? null, pv.opacity ?? 1, pv.fillOpacity ?? 1);
 
-  // 矩形 / 椭圆：拖拽中补横竖中线 + 中心点，方便对准。直线 / 箭头 / 折线 / 多边形 / 云线不画。
-  if (draft && (shape === "rect" || shape === "ellipse")) paintCenterGuides(ctx, draft);
+  // 矩形 / 椭圆：拖拽中补横竖中线 + 中心点（+ 正好正方形/圆时的 45° 对角线提示）。其它形状不画。
+  if (draft && (shape === "rect" || shape === "ellipse")) paintCenterGuides(ctx, draft, scale, shape);
+  else squareLit = false;
 
   // 折线 / 多边形（逐点单击）：已确定的边由上面那张折线预览画实线，这里补橡皮筋和顶点。
   const pts = draftPath ?? [];
