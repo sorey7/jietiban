@@ -261,9 +261,3 @@
   flex-wrap: wrap;
 }
 
-.order-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-bottom: 6px;
-}

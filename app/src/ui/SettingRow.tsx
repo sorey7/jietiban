@@ -7,7 +7,7 @@ import { useLibrary } from "../store/library";
 import { useDoc, type ViewMode } from "../store/doc";
 import { applyViewMode } from "./viewMode";
 import { useFeedback } from "./feedback";
-import { Swatches, ToolOrder as ToolOrderControl, TrayItems } from "./SettingExtra";
+import { Swatches, TrayItems } from "./SettingExtra";
 import { noteSettingText } from "../note/spec";
 
 const ANGLE_CHOICES = [0, 15, 30, 45, 60, 75, 90];
@@ -269,8 +269,6 @@ export function SettingRow({ item }: Props) {
             </button>
           </div>
         );
-      case "toolOrder":
-        return <ToolOrderControl value={Array.isArray(value) ? (value as string[]) : []} itemKey={item.key} tools={item.key === "penTrayTools" ? ["pen", "highlighter", "eraser"] : undefined} />;
       case "swatches":
         return <Swatches value={Array.isArray(value) ? (value as string[]) : []} itemKey={item.key} />;
       case "tray":

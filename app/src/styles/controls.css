@@ -132,7 +132,6 @@
   white-space: nowrap;
 }
 
-.order-list,
 .shortcut-list {
   display: flex;
   flex-direction: column;
@@ -142,7 +141,6 @@
   min-width: 0;
 }
 
-.order-item,
 .shortcut-item {
   display: flex;
   align-items: center;

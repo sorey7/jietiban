@@ -10,7 +10,6 @@ export type SettingKind =
   | "slider"
   | "angles"
   | "path"
-  | "toolOrder"
   | "shortcuts"
   | "button"
   | "swatches"
@@ -263,7 +262,6 @@ export const SETTING_GROUPS: SettingGroup[] = [
           { value: "large", label: "大" },
         ],
       },
-      { key: "toolbarTools", label: "工具栏显示哪些工具", note: "决定顶部工具栏出现哪些按钮、按什么顺序排。常用的放前面，用笔时抬手就能够到。", kind: "toolOrder", def: ["pen", "highlighter", "eraser", "undo", "redo"] },
       { key: "penCursor", label: "笔尖光标", note: "笔悬在屏幕上时显示一个圆圈，能提前看清落笔会落在哪里。", kind: "switch", def: true },
       { key: "showStatusBar", label: "显示底部状态栏", note: "底部那条显示第几页、共几页、缩放多少的信息条。", kind: "switch", def: true },
       {

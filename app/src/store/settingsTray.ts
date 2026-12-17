@@ -25,13 +25,6 @@ export const TRAY_UI_SETTINGS: SettingItem[] = [
     ],
   },
   {
-    key: "penTrayTools",
-    label: "显示哪些笔",
-    note: "决定铅笔盒还是默认样子时，三种笔按什么顺序排。一旦在铅笔栏里拖动过条目（S39a），顺序就以栏里的为准，这一项不再管排序。",
-    kind: "toolOrder",
-    def: ["pen", "highlighter", "eraser"],
-  },
-  {
     key: "penTrayColors",
     label: "常用颜色",
     note: "铅笔盒中间那排色块。点一下换当前笔色；点色块能直接取新颜色，也可以把当前笔色存进来。",

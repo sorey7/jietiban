@@ -333,6 +333,29 @@ button.tray-saved:hover {
   padding-left: 4px;
 }
 
+/* 插35：长按条目拎起排序 —— 只加新选择器，原有规则一行不改。
+   被拎起那条：accent 边框 + 轻浮阴影 + 略放大；整排进入抓取态。 */
+.pen-tray.is-sorting .tray-item,
+.pen-tray.is-sorting .tray-item * {
+  cursor: grabbing;
+}
+
+.tray-item-wrap.is-lift {
+  z-index: 2;
+}
+
+.tray-item-wrap.is-lift .tray-item {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+  transform: translateY(-3px) scale(1.08);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.tray-item-wrap.is-lift .tray-caret {
+  opacity: 0;
+}
+
 /* 收起以后的小圆点 */
 .tray-dot {
   position: fixed;

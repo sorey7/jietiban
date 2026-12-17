@@ -48,7 +48,6 @@ export function PenTray() {
   /** 参数面板钉在哪一条上（S33）：被点那一条在栏内的中点 x、以及栏宽。 */
   const [paramsAnchor, setParamsAnchor] = useState<{ x: number; trayW: number } | null>(null);
   const dragFrom = useRef<number | null>(null);
-  const pressTimer = useRef<number | null>(null);
 
   // 条目区「按住拖拽横移」：滚动条藏起来了，但没有它，条目多了就只能靠滚轮/双指。
   // 做法：按下记起点，横向挪过 6px 才认成拖拽（少于 6px 仍算点一下换笔），
@@ -57,28 +56,131 @@ export function PenTray() {
   const scrollDrag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const swallowClick = useRef(false);
 
+  // 插35：常态手势状态机（不进编辑态）——
+  //   短按 <480ms 松手 = 换工具（照旧）；
+  //   <480ms 横移 ≥6px = 滚动条目区（照旧）；
+  //   按住 480ms 且位移 <6px = 拎起（is-lift）→ 拖动实时重排预览（dragOrder，不动 store）
+  //   → 松手顺序变了才 saveItems 一次、吞掉 click；原地松手 = 开该条参数面板（旧长按功能不丢）；
+  //   Esc / pointercancel / 失焦 = 丢弃预览、原序不变。
+  const [liftId, setLiftId] = useState<string | null>(null);
+  const [dragOrder, setDragOrder] = useState<PenItem[] | null>(null);
+  const dragOrderRef = useRef<PenItem[] | null>(null);
+  const itemsLatest = useRef(items);
+  itemsLatest.current = items;
+  const pressRef = useRef<{
+    id: string;
+    x: number;
+    y: number;
+    moved: boolean;
+    lifted: boolean;
+    el: HTMLElement;
+    timer: number | null;
+  } | null>(null);
+
+  const clearPressTimer = () => {
+    const p = pressRef.current;
+    if (p?.timer) {
+      window.clearTimeout(p.timer);
+      p.timer = null;
+    }
+  };
+  const cancelPress = () => {
+    clearPressTimer();
+    pressRef.current = null;
+  };
+
   const onItemsDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (editing) return; // 编辑态里按住条目是排序，不抢
     if (e.button !== 0) return;
     const el = itemsRef.current;
     if (!el) return;
+    // 上一趟没收干净的残留先丢掉
+    cancelPress();
+    dragOrderRef.current = null;
+    setDragOrder(null);
+    setLiftId(null);
     scrollDrag.current = { x: e.clientX, left: el.scrollLeft, moved: false };
+    // 只有按在条目本体（.tray-item）上才算长按候选；按在 caret、直尺固定格上不算
+    const target = e.target instanceof Element ? e.target : null;
+    const btn = target?.closest(".tray-item") as HTMLElement | null;
+    const wrap = btn?.closest(".tray-item-wrap") as HTMLElement | null;
+    const id = wrap?.dataset.itemId ?? null;
+    if (!btn || !id) return;
+    const p = {
+      id,
+      x: e.clientX,
+      y: e.clientY,
+      moved: false,
+      lifted: false,
+      el: btn,
+      timer: null as number | null,
+    };
+    p.timer = window.setTimeout(() => {
+      if (pressRef.current !== p || p.moved) return;
+      p.timer = null;
+      p.lifted = true;
+      dragOrderRef.current = [...itemsLatest.current];
+      setDragOrder(dragOrderRef.current);
+      setLiftId(id);
+    }, 480);
+    pressRef.current = p;
+  };
+
+  /** 拎起后按指针位置算落点：优先 elementFromPoint 命中的条目（data-index），拿不到按各 wrap 中点最近者。 */
+  const dropIndexAt = (x: number, y: number, from: number): number => {
+    const el = itemsRef.current;
+    if (!el) return from;
+    const hit = (document.elementFromPoint(x, y) as Element | null)?.closest(".tray-item-wrap") as HTMLElement | null;
+    if (hit && hit.dataset.itemId && hit.dataset.index !== undefined) {
+      const n = Number(hit.dataset.index);
+      if (Number.isFinite(n)) return n;
+    }
+    const wraps = [...el.querySelectorAll(".tray-item-wrap[data-item-id]")] as HTMLElement[];
+    const vertical = !!el.closest(".pen-tray.side-left, .pen-tray.side-right");
+    let best = from;
+    let bestD = Infinity;
+    for (const w of wraps) {
+      if (w.dataset.index === undefined) continue;
+      const r = w.getBoundingClientRect();
+      const c = vertical ? r.top + r.height / 2 : r.left + r.width / 2;
+      const d = Math.abs((vertical ? y : x) - c);
+      if (d < bestD) {
+        bestD = d;
+        best = Number(w.dataset.index);
+      }
+    }
+    return Number.isFinite(best) ? best : from;
   };
 
   const onItemsMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const st = scrollDrag.current;
     const el = itemsRef.current;
     if (!st || !el) return;
+    const p = pressRef.current;
+    if (p && p.lifted) {
+      const order = dragOrderRef.current;
+      if (!order) return;
+      const from = order.findIndex((one) => one.id === p.id);
+      if (from < 0) return;
+      const to = dropIndexAt(e.clientX, e.clientY, from);
+      if (to >= 0 && to < order.length && to !== from) {
+        const next = [...order];
+        const [one] = next.splice(from, 1);
+        next.splice(to, 0, one);
+        dragOrderRef.current = next;
+        setDragOrder(next);
+      }
+      return;
+    }
     const dx = e.clientX - st.x;
+    if (p && !p.moved && Math.abs(dx) >= 6) {
+      // 还没到 480ms 就挪开了：不再算长按，走滚动
+      p.moved = true;
+      clearPressTimer();
+    }
     if (!st.moved && Math.abs(dx) < 6) return;
     st.moved = true;
     el.scrollLeft = st.left - dx;
-  };
-
-  const onItemsUp = () => {
-    const st = scrollDrag.current;
-    scrollDrag.current = null;
-    if (st?.moved) swallowClick.current = true;
   };
 
   const onItemsClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -111,6 +213,94 @@ export function PenTray() {
       document.removeEventListener("pointerdown", onDown, true);
     };
   }, [paramsId]);
+
+  /** 被点那一条在栏内的位置（面板要贴着它展开）。 */
+  const anchorOf = (el: HTMLElement | null): { x: number; trayW: number } | null => {
+    const wrap = el?.closest(".tray-item-wrap") as HTMLElement | null;
+    const tray = el?.closest(".pen-tray") as HTMLElement | null;
+    if (!wrap || !tray) return null;
+    const w = wrap.getBoundingClientRect();
+    const t = tray.getBoundingClientRect();
+    return { x: w.left - t.left + w.width / 2, trayW: t.width };
+  };
+
+  const openParams = (id: string | null, el: HTMLElement | null) => {
+    setParamsId(id);
+    setParamsAnchor(id ? anchorOf(el) : null);
+  };
+
+  // 插35：pointerup / pointercancel 挂 window 捕获段（不用 setPointerCapture，WebView2 里不生效），
+  // Esc / 失焦取消；拎起后原地松手仍开该条参数面板，挪过则一次 saveItems 落盘。
+  const openParamsRef = useRef(openParams);
+  openParamsRef.current = openParams;
+  useEffect(() => {
+    const finish = () => {
+      const p = pressRef.current;
+      const st = scrollDrag.current;
+      pressRef.current = null;
+      scrollDrag.current = null;
+      if (!p) {
+        if (st?.moved) swallowClick.current = true;
+        return;
+      }
+      if (p.timer) {
+        window.clearTimeout(p.timer);
+        p.timer = null;
+      }
+      if (p.lifted) {
+        // 长按过：不管挪没挪，随后的 click 都吞掉（不换工具、不弹「点一下就关」的旧路径）
+        swallowClick.current = true;
+        const order = dragOrderRef.current;
+        const orig = itemsLatest.current;
+        dragOrderRef.current = null;
+        setDragOrder(null);
+        setLiftId(null);
+        const changed = !!order && (order.length !== orig.length || order.some((one, i) => one.id !== orig[i]?.id));
+        if (changed && order) {
+          saveItems(order);
+        } else {
+          const item = orig.find((one) => one.id === p.id);
+          if (item) openParamsRef.current(item.id, p.el);
+        }
+        return;
+      }
+      if (st?.moved || p.moved) swallowClick.current = true;
+    };
+    const cancel = () => {
+      const p = pressRef.current;
+      if (!p) {
+        const st = scrollDrag.current;
+        scrollDrag.current = null;
+        if (st?.moved) swallowClick.current = true;
+        return;
+      }
+      if (p.timer) {
+        window.clearTimeout(p.timer);
+        p.timer = null;
+      }
+      const wasLifted = p.lifted;
+      pressRef.current = null;
+      scrollDrag.current = null;
+      dragOrderRef.current = null;
+      setDragOrder(null);
+      setLiftId(null);
+      if (wasLifted) swallowClick.current = true;
+      else if (p.moved) swallowClick.current = true;
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cancel();
+    };
+    window.addEventListener("pointerup", finish, true);
+    window.addEventListener("pointercancel", cancel, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", cancel);
+    return () => {
+      window.removeEventListener("pointerup", finish, true);
+      window.removeEventListener("pointercancel", cancel, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", cancel);
+    };
+  }, []);
 
   if (!visible) return null;
 
@@ -160,35 +350,14 @@ export function PenTray() {
     setAddOpen(false);
   };
 
-  const longPress = (item: PenItem, el: HTMLElement | null) => {
-    pressTimer.current = window.setTimeout(() => openParams(item.id, el), 480);
-  };
-  const cancelPress = () => {
-    if (pressTimer.current) window.clearTimeout(pressTimer.current);
-    pressTimer.current = null;
-  };
-
-  /** 被点那一条在栏内的位置（面板要贴着它展开）。 */
-  const anchorOf = (el: HTMLElement | null): { x: number; trayW: number } | null => {
-    const wrap = el?.closest(".tray-item-wrap") as HTMLElement | null;
-    const tray = el?.closest(".pen-tray") as HTMLElement | null;
-    if (!wrap || !tray) return null;
-    const w = wrap.getBoundingClientRect();
-    const t = tray.getBoundingClientRect();
-    return { x: w.left - t.left + w.width / 2, trayW: t.width };
-  };
-
-  const openParams = (id: string | null, el: HTMLElement | null) => {
-    setParamsId(id);
-    setParamsAnchor(id ? anchorOf(el) : null);
-  };
-
   return (
     <div
-      className={`pen-tray side-${side} size-${sizeName} ${editing ? "is-editing" : ""} ${params ? "has-float" : ""}`}
+      className={`pen-tray side-${side} size-${sizeName} ${editing ? "is-editing" : ""} ${params ? "has-float" : ""} ${liftId ? "is-sorting" : ""}`}
       style={{ ["--tray-h" as string]: `${SIZES[sizeName] ?? 50}px`, gap: 4, paddingLeft: 8, paddingRight: 8 }}
       data-items={items.length}
       data-divider={divider}
+      data-lift={liftId ?? undefined}
+      data-sorting={liftId ? "1" : undefined}
     >
       {/* 挤的时候先压别处、不压条目区：条目间只留 2px，各块左右外边距归零（只作用在栏内）。 */}
       <style>{`.pen-tray { gap: 2px !important; padding-left: 6px !important; padding-right: 6px !important; } .pen-tray > * { margin-left: 0 !important; margin-right: 0 !important; }`}</style>
@@ -201,24 +370,24 @@ export function PenTray() {
         ref={itemsRef}
         onPointerDown={onItemsDown}
         onPointerMove={onItemsMove}
-        onPointerUp={onItemsUp}
-        onPointerCancel={onItemsUp}
         onClickCapture={onItemsClickCapture}
         // 条目多了就横向滚：不换行、不顶高栏高（栏高由 --tray-h 定死）。
         // maxWidth 必须覆盖：样式表里 .tray-items 有 max-width: 46vw，1441 宽时只给 663px，
         // 20 条放不下；去掉上限后条目区独占左边全部宽度。
         style={{ flex: "1 1 auto", minWidth: 0, maxWidth: "none", display: "flex", flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden" }}
       >
-        {items.map((item, index) => (
+        {(dragOrder ?? items).map((item, index) => (
           <div
             key={item.id}
             className={`tray-item-wrap ${
               isActive(item, tool, tool === "highlighter" ? hiColor : color, tool === "highlighter" ? hiWidth : width, opacity)
                 ? "is-tool"
                 : ""
-            }`}
+            } ${liftId === item.id ? "is-lift" : ""}`}
             draggable={editing}
             data-item-id={item.id}
+            data-index={index}
+            data-lift={liftId === item.id ? "1" : undefined}
             style={{ flex: "0 0 auto", width: 36 }}
             onDragStart={() => (dragFrom.current = index)}
             onDragOver={(e) => e.preventDefault()}
@@ -234,12 +403,6 @@ export function PenTray() {
               style={{ width: 36, minWidth: 36, boxSizing: "border-box" }}
               title={itemLabel(item)}
               aria-label={itemLabel(item)}
-              onPointerDown={(e) => {
-                cancelPress();
-                longPress(item, e.currentTarget);
-              }}
-              onPointerUp={cancelPress}
-              onPointerLeave={cancelPress}
               onClick={(e) => {
                 cancelPress();
                 if (editing) openParams(item.id, e.currentTarget);
