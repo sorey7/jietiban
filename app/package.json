@@ -1,7 +1,7 @@
 {
   "name": "jietiban",
   "private": true,
-  "version": "1.0.29",
+  "version": "1.0.30",
   "description": "解题板 - 本机 PDF 手写批注",
   "type": "module",
   "main": "preview/main.cjs",

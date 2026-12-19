@@ -25,7 +25,13 @@ import { lineOf, styleRuns } from "./linestyle";
 import { nibCap } from "./nib";
 import { fillOutline } from "./outline";
 import { sampleStroke, strokeAlpha, type InkStyle, type Sample } from "./stroke";
-import type { Stroke, Viewport } from "./types";
+import type { InkPoint, Stroke, Viewport } from "./types";
+
+// 插38 · 笔迹预测：把末段沿当前笔速往笔尖前方多画一小截，补掉「事件到 → 下一帧呈现」这一帧的滞后。
+// 只画在活笔层，绝不写进 stroke.points（不落盘、不进撤销、不影响导出）。
+const PREDICT_LEAD_MS = 8; // 前瞻时长 ≈ 一帧（120Hz 屏 8.3ms）
+const PREDICT_CAP_PX = 16; // 屏幕 CSS 像素封顶，防止高速甩笔时线头飞出去
+const PREDICT_MIN_PX = 1.5; // 预计前伸不足 1.5 CSS px 就不预测（慢写不抖）
 
 /** 已经画掉、且以后不会再变的那几段（离屏）。 */
 interface Box {
@@ -105,6 +111,10 @@ export class LiveInk {
   private clearWhenPainted = false;
   /** 上一次「整条重画」的时刻（只给有花样的笔用，见 draw 里的节流）。 */
   private styledAt = 0;
+  /** 笔迹预测开关（设置项 inkPredict），由 setStyle 每次渲染时带进来。 */
+  private predict = true;
+  /** 最近 4 个真实末点的样本（页面坐标 + performance.now()），用来估当前笔速。 */
+  private recent: { x: number; y: number; t: number }[] = [];
 
   attach(canvas: HTMLCanvasElement | null): void {
     this.canvas = canvas;
@@ -117,9 +127,10 @@ export class LiveInk {
   }
 
   /** 笔的观感参数跟着设置走；活笔层每次画之前取当前值，改设置立刻生效。 */
-  setStyle(style: InkStyle, invert: boolean): void {
+  setStyle(style: InkStyle, invert: boolean, predict = true): void {
     this.style = style;
     this.invert = invert;
+    this.predict = predict;
   }
 
   /** 活笔层能不能用。用不了就退回老路（ink 层每帧重画整条），不能把线画丢。 */
@@ -145,6 +156,7 @@ export class LiveInk {
     this.head = null;
     this.dirty = null;
     this.clearWhenPainted = false;
+    this.recent = [];
     this.resetBaked(canvas.width, canvas.height, view);
   }
 
@@ -214,8 +226,19 @@ export class LiveInk {
 
     this.bakeFullSegments(stroke, style);
 
+    // 插38：记下这个真实末点（页面坐标 + 到达时刻；用画出来的时刻，就是事件抵达 WebView 的时刻）。
+    // 只读不写 stroke.points —— 预测点只放在临时伪 stroke 里，抬手/落盘/撤销看到的仍是真实点。
+    const tNow = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const lp = pts[n - 1];
+    this.recent.push({ x: lp.x, y: lp.y, t: tNow });
+    if (this.recent.length > 4) this.recent.shift();
+
     // 末段（bound 之后还没写满的那几个点）：每来一个点形状都会变，必须重画。
-    const tail = sampleStroke(stroke, style, undefined, this.bound);
+    // 预测点只在 sampleStroke 用的伪 stroke 里，连 boxOf 算脏区时也一起算进去，
+    // 下一个真实点到来时连预测尾巴带真末段整块擦掉重画（L4：不留残影）。
+    const pred = this.predictPoint(stroke, view);
+    const tailStroke: Stroke = pred ? { ...stroke, points: [...pts, pred] } : stroke;
+    const tail = sampleStroke(tailStroke, style, undefined, this.bound);
     let body = tail;
     if (this.bound > 0 && this.head && tail.length > 1) {
       body = [this.head, ...tail.slice(1)];
@@ -243,6 +266,36 @@ export class LiveInk {
     }
     this.dirty = now;
     this.seen = n;
+  }
+
+  /**
+   * 插38：按最近两个真实点的位移/时间估笔画速度，把末点沿运动方向往前推 LEAD_MS 的一小段。
+   * 只在分段增量的实线笔上生效：荧光笔/虚线/波浪/书法/斜头整条重画，不预测；
+   * 慢写前伸不足 MIN_PX 返回 null（不抖）；高速封顶 CAP_PX。不改 stroke.points。
+   */
+  private predictPoint(stroke: Stroke, view: Viewport): InkPoint | null {
+    if (!this.predict) return null;
+    if (!canIncrement(stroke)) return null;
+    const pts = stroke.points;
+    if (pts.length < 2 || this.recent.length < 2) return null;
+    const last = this.recent[this.recent.length - 1];
+    const prev = this.recent[this.recent.length - 2];
+    let dt = last.t - prev.t;
+    if (!(dt > 0)) dt = 1;
+    const vx = (last.x - prev.x) / dt;
+    const vy = (last.y - prev.y) / dt;
+    const speedPx = Math.hypot(vx, vy) * view.scale; // CSS px / ms
+    let distPx = speedPx * PREDICT_LEAD_MS;
+    if (distPx < PREDICT_MIN_PX) return null;
+    if (distPx > PREDICT_CAP_PX) distPx = PREDICT_CAP_PX;
+    const len = Math.hypot(vx, vy);
+    if (!(len > 0)) return null;
+    const distPage = distPx / view.scale;
+    return {
+      x: last.x + (vx / len) * distPage,
+      y: last.y + (vy / len) * distPage,
+      p: pts[pts.length - 1].p,
+    };
   }
 
   /**
@@ -320,6 +373,7 @@ export class LiveInk {
     this.bound = 0;
     this.head = null;
     this.dirty = null;
+    this.recent = [];
     if (!ctx || !canvas) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;

@@ -74,6 +74,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
       },
       { key: "smoothing", label: "笔画平滑", note: "数值越大线条越顺、抖动越少，但落笔会稍微慢半拍。觉得笔跟不上手，就往小调。", kind: "slider", min: 0, max: 100, step: 5, def: 60 },
       { key: "predictive", label: "画快时补点", note: "快速划动时自动补上中间的点，线条不容易断。关掉更跟手，但飞快划动时可能出现折角。", kind: "switch", def: true },
+      { key: "inkPredict", label: "笔迹预测", note: "写字时按笔速把墨迹往前多画一小截，抵消屏幕刷新带来的一帧延迟，笔尖更跟手。觉得线头会晃就关掉。", kind: "switch", def: true },
       { key: "highlighterOpacity", label: "荧光笔透明度", note: "调高更透，下面的字看得更清楚；调低颜色更实，遮字更狠。", kind: "slider", min: 10, max: 60, step: 5, unit: "%", def: 35 },
       {
         key: "highlighterBlend",

@@ -90,7 +90,7 @@ export function PageStage({ pageKey, displayIndex, widthPt, heightPt, scrollRef,
   /** 页面反色：只影响屏幕上的两层面布，导出的 PDF 还是原色。 */
   const invert = settingBool(values, "invertPage", false);
   // 活笔层的颜色/反色跟着当前设置走：改设置立刻生效，不用等下一页。
-  liveLayerRef.current.setStyle(style, invert);
+  liveLayerRef.current.setStyle(style, invert, settingBool(values, "inkPredict", true));
   const objectMode = OBJECT_TOOLS.includes(tool);
 
   const scale = scaleFromZoom(zoom);
